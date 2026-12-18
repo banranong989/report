@@ -381,6 +381,30 @@
       border-bottom: 2px solid var(--brand);
     }
 
+    .long-text-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 2px 8px;
+      border: none;
+      border-bottom: 1.5px dotted #9aa0a6;
+      background: transparent;
+      color: var(--ink);
+      font-size: 0.98rem;
+      line-height: 1.55;
+      border-radius: 0;
+      resize: vertical;
+      transition: border-color 0.15s ease;
+    }
+
+    .long-text-input::placeholder {
+      color: #80868b;
+    }
+
+    .long-text-input:focus {
+      outline: none;
+      border-bottom: 2px solid var(--brand);
+    }
+
     /* Checkbox List */
     .checkbox-group {
       display: flex;
@@ -1368,6 +1392,49 @@
           <div id="docError" class="doc-error hidden" role="alert"></div>
         </div>
 
+        <!-- Card 5: Meeting Report Certification (Footer Section 1) -->
+        <div id="cardCert" class="card" role="group" aria-labelledby="labelCert">
+          <div id="labelCert" class="field-label">
+            <span id="displayCertLabel">การรับรองรายงานประชุม</span> <span class="req-star" aria-hidden="true">*</span>
+          </div>
+          <div id="certLabelEditWrap" class="section-edit-wrap hidden">
+            <label for="inputCertLabel" class="edit-label">แก้ไขหัวข้อส่วนรับรองรายงานประชุม</label>
+            <input type="text" id="inputCertLabel" class="edit-input" value="การรับรองรายงานประชุม">
+          </div>
+          <div class="checkbox-group">
+            <label class="checkbox-item">
+              <input type="checkbox" name="certification" value="รับรองรายงานการประชุม">
+              <span>รับรองรายงานการประชุม</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="certification" value="แก้ไขรายงานการประชุม">
+              <span>แก้ไขรายงานการประชุม</span>
+            </label>
+          </div>
+          <div id="errCert" class="error-msg" role="alert">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <span id="errCertText">กรุณาเลือกการรับรองรายงานประชุมอย่างน้อย 1 รายการ</span>
+          </div>
+        </div>
+
+        <!-- Card 6: Revision Details (Footer Section 2) -->
+        <div id="cardRevision" class="card">
+          <label for="inputRevisionDetails" id="displayRevisionLabelWrap" class="field-label">
+            <span id="displayRevisionLabel">กรณีแก้ไขรายงานการประชุม รายละเอียดดังนี้</span>
+          </label>
+          <div id="revisionLabelEditWrap" class="section-edit-wrap hidden">
+            <label for="inputRevisionLabel" class="edit-label">แก้ไขหัวข้อช่องรายละเอียดการแก้ไข</label>
+            <input type="text" id="inputRevisionLabel" class="edit-input" value="กรณีแก้ไขรายงานการประชุม รายละเอียดดังนี้">
+          </div>
+          <textarea
+            id="inputRevisionDetails"
+            name="revisionDetails"
+            class="long-text-input"
+            rows="2"
+            placeholder="ข้อความคำตอบแบบยาว"
+          ></textarea>
+        </div>
+
         <!-- Submit & Clear Row -->
         <div class="form-actions">
           <button type="submit" class="btn btn-primary">ส่งแบบฟอร์ม</button>
@@ -1417,6 +1484,8 @@
                 <th>วัน-เวลาที่ตอบรับ</th>
                 <th>ชื่อ-นามสกุล</th>
                 <th>กลุ่ม/ฝ่าย</th>
+                <th>การรับรองรายงานประชุม</th>
+                <th>รายละเอียดการแก้ไข</th>
                 <th>หัวข้อรายงานการประชุม</th>
                 <th class="col-actions">จัดการ</th>
               </tr>
@@ -1512,7 +1581,9 @@
         description: "คำอธิบายแบบฟอร์ม",
         nameLabel: "ชื่อ-นามสกุล",
         deptLabel: "กลุ่ม/ฝ่าย",
-        docCaption: "ชื่อภาพ / เอกสารรายงานการประชุม"
+        docCaption: "ชื่อภาพ / เอกสารรายงานการประชุม",
+        certLabel: "การรับรองรายงานประชุม",
+        revisionLabel: "กรณีแก้ไขรายงานการประชุม รายละเอียดดังนี้"
       };
 
       const DEFAULT_PUBLISH = {
@@ -1607,6 +1678,19 @@
       const inputDeptLabel = document.getElementById("inputDeptLabel");
       const errDeptText = document.getElementById("errDeptText");
       const deptCheckboxes = Array.from(document.querySelectorAll('input[name="department"]'));
+      const cardCert = document.getElementById("cardCert");
+      const labelCert = document.getElementById("labelCert");
+      const displayCertLabel = document.getElementById("displayCertLabel");
+      const certLabelEditWrap = document.getElementById("certLabelEditWrap");
+      const inputCertLabel = document.getElementById("inputCertLabel");
+      const errCertText = document.getElementById("errCertText");
+      const certCheckboxes = Array.from(document.querySelectorAll('input[name="certification"]'));
+      const cardRevision = document.getElementById("cardRevision");
+      const displayRevisionLabelWrap = document.getElementById("displayRevisionLabelWrap");
+      const displayRevisionLabel = document.getElementById("displayRevisionLabel");
+      const revisionLabelEditWrap = document.getElementById("revisionLabelEditWrap");
+      const inputRevisionLabel = document.getElementById("inputRevisionLabel");
+      const inputRevisionDetails = document.getElementById("inputRevisionDetails");
       const btnClearForm = document.getElementById("btnClearForm");
 
       const reportFileInput = document.getElementById("reportFileInput");
@@ -1875,6 +1959,8 @@
         const nameLabelText = (active.nameLabel || "").trim() || DEFAULT_META.nameLabel;
         const deptLabelText = (active.deptLabel || "").trim() || DEFAULT_META.deptLabel;
         const docCapText = (active.docCaption || "").trim() || DEFAULT_META.docCaption;
+        const certLabelText = (active.certLabel || "").trim() || DEFAULT_META.certLabel;
+        const revisionLabelText = (active.revisionLabel || "").trim() || DEFAULT_META.revisionLabel;
 
         displayFormTitle.textContent = titleText;
         displayFormDesc.textContent = descText;
@@ -1884,12 +1970,17 @@
         displayDeptLabel.textContent = deptLabelText;
         errDeptText.textContent = "กรุณาเลือก" + deptLabelText + "อย่างน้อย 1 รายการ";
         displayDocCaption.textContent = docCapText;
+        displayCertLabel.textContent = certLabelText;
+        errCertText.textContent = "กรุณาเลือก" + certLabelText + "อย่างน้อย 1 รายการ";
+        displayRevisionLabel.textContent = revisionLabelText;
 
         inputFormTitle.value = draftMeta.title != null ? draftMeta.title : DEFAULT_META.title;
         inputFormDesc.value = draftMeta.description != null ? draftMeta.description : "";
         inputNameLabel.value = draftMeta.nameLabel != null ? draftMeta.nameLabel : DEFAULT_META.nameLabel;
         inputDeptLabel.value = draftMeta.deptLabel != null ? draftMeta.deptLabel : DEFAULT_META.deptLabel;
         inputDocCaption.value = draftMeta.docCaption != null ? draftMeta.docCaption : DEFAULT_META.docCaption;
+        inputCertLabel.value = draftMeta.certLabel != null ? draftMeta.certLabel : DEFAULT_META.certLabel;
+        inputRevisionLabel.value = draftMeta.revisionLabel != null ? draftMeta.revisionLabel : DEFAULT_META.revisionLabel;
         document.title = titleText;
       }
 
@@ -2072,6 +2163,14 @@
         docCaptionEditWrap.classList.toggle("hidden", !enabled);
         cardReport.classList.toggle("is-editing", enabled);
 
+        labelCert.classList.toggle("hidden", enabled);
+        certLabelEditWrap.classList.toggle("hidden", !enabled);
+        cardCert.classList.toggle("is-editing", enabled);
+
+        displayRevisionLabelWrap.classList.toggle("hidden", enabled);
+        revisionLabelEditWrap.classList.toggle("hidden", !enabled);
+        cardRevision.classList.toggle("is-editing", enabled);
+
         if (enabled) {
           switchTab("form");
           successCard.classList.add("hidden");
@@ -2092,6 +2191,8 @@
         draftMeta.nameLabel = inputNameLabel.value;
         draftMeta.deptLabel = inputDeptLabel.value;
         draftMeta.docCaption = inputDocCaption.value;
+        draftMeta.certLabel = inputCertLabel.value;
+        draftMeta.revisionLabel = inputRevisionLabel.value;
         saveStorage(STORAGE_META_KEY, draftMeta);
 
         if (publishState.isPublished && !publishState.hasUnpublishedChanges) {
@@ -2116,6 +2217,8 @@
       inputNameLabel.addEventListener("input", onMetaInput);
       inputDeptLabel.addEventListener("input", onMetaInput);
       inputDocCaption.addEventListener("input", onMetaInput);
+      inputCertLabel.addEventListener("input", onMetaInput);
+      inputRevisionLabel.addEventListener("input", onMetaInput);
 
       // Publish / Unpublish (Admin Only)
       btnPublishForm.addEventListener("click", function () {
@@ -2596,6 +2699,16 @@
         return valid;
       }
 
+      function getSelectedCertifications() {
+        return certCheckboxes.filter(function (cb) { return cb.checked; }).map(function (cb) { return cb.value; });
+      }
+
+      function validateCert() {
+        const valid = getSelectedCertifications().length > 0;
+        cardCert.classList.toggle("has-error", !valid);
+        return valid;
+      }
+
       inputFullName.addEventListener("blur", validateName);
       inputFullName.addEventListener("input", function () {
         if (cardName.classList.contains("has-error")) validateName();
@@ -2605,13 +2718,21 @@
           if (cardDept.classList.contains("has-error")) validateDept();
         });
       });
+      certCheckboxes.forEach(function (cb) {
+        cb.addEventListener("change", function () {
+          if (cardCert.classList.contains("has-error")) validateCert();
+        });
+      });
 
       function resetFormFields() {
         inputFullName.value = "";
         deptCheckboxes.forEach(function (cb) { cb.checked = false; });
+        certCheckboxes.forEach(function (cb) { cb.checked = false; });
+        inputRevisionDetails.value = "";
         cardName.classList.remove("has-error");
         inputFullName.removeAttribute("aria-invalid");
         cardDept.classList.remove("has-error");
+        cardCert.classList.remove("has-error");
       }
 
       btnClearForm.addEventListener("click", resetFormFields);
@@ -2623,6 +2744,7 @@
 
         const isNameValid = validateName();
         const isDeptValid = validateDept();
+        const isCertValid = validateCert();
 
         if (!isNameValid) {
           inputFullName.focus();
@@ -2632,6 +2754,10 @@
           deptCheckboxes[0].focus();
           return;
         }
+        if (!isCertValid) {
+          certCheckboxes[0].focus();
+          return;
+        }
 
         const active = getActiveMeta();
         const entry = {
@@ -2639,6 +2765,8 @@
           timestamp: new Date().toISOString(),
           fullName: inputFullName.value.trim(),
           departments: getSelectedDepts(),
+          certifications: getSelectedCertifications(),
+          revisionDetails: inputRevisionDetails.value.trim(),
           meetingTitle: (active.title || "").trim() || DEFAULT_META.title
         };
 
@@ -2717,17 +2845,23 @@
 
         const tableRowsHtml = rows.map(function (item, idx) {
           const depts = Array.isArray(item.departments) ? item.departments.join(", ") : "";
+          const certs = Array.isArray(item.certifications) && item.certifications.length > 0
+            ? item.certifications.join(", ")
+            : "-";
+          const revDetails = item.revisionDetails ? item.revisionDetails : "-";
           return "<tr>" +
             "<td>" + (idx + 1) + "</td>" +
             "<td>" + escapeHtml(formatThaiDateTime(item.timestamp)) + "</td>" +
             "<td>" + escapeHtml(item.fullName) + "</td>" +
             "<td>" + escapeHtml(depts) + "</td>" +
+            "<td>" + escapeHtml(certs) + "</td>" +
+            "<td>" + escapeHtml(revDetails) + "</td>" +
             "<td>" + escapeHtml(item.meetingTitle || DEFAULT_META.title) + "</td>" +
             "</tr>";
         }).join("");
 
         const htmlDoc =
-          '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="about:invalid#zPythonSafez">' +
+          '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">' +
           "<head><meta charset=\"UTF-8\">" +
           "<style>" +
           "table{border-collapse:collapse;font-family:Tahoma,Arial,sans-serif;font-size:11pt;}" +
@@ -2735,7 +2869,7 @@
           "th{background-color:#e6f4f1;color:#065f52;font-weight:bold;}" +
           "</style></head><body>" +
           "<table><thead><tr>" +
-          "<th>ลำดับ</th><th>วัน-เวลาที่ตอบรับ</th><th>ชื่อ-นามสกุล</th><th>กลุ่ม/ฝ่าย</th><th>หัวข้อรายงานการประชุม</th>" +
+          "<th>ลำดับ</th><th>วัน-เวลาที่ตอบรับ</th><th>ชื่อ-นามสกุล</th><th>กลุ่ม/ฝ่าย</th><th>การรับรองรายงานประชุม</th><th>รายละเอียดการแก้ไข</th><th>หัวข้อรายงานการประชุม</th>" +
           "</tr></thead><tbody>" + tableRowsHtml + "</tbody></table></body></html>";
 
         const blob = new Blob(["\uFEFF" + htmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
@@ -2799,6 +2933,25 @@
           });
           tdDept.appendChild(deptWrap);
 
+          const tdCert = document.createElement("td");
+          if (Array.isArray(item.certifications) && item.certifications.length > 0) {
+            const certWrap = document.createElement("div");
+            certWrap.className = "dept-list";
+            item.certifications.forEach(function (c) {
+              const tag = document.createElement("span");
+              tag.className = "dept-tag";
+              tag.textContent = c;
+              certWrap.appendChild(tag);
+            });
+            tdCert.appendChild(certWrap);
+          } else {
+            tdCert.textContent = "-";
+          }
+
+          const tdRev = document.createElement("td");
+          tdRev.style.whiteSpace = "pre-wrap";
+          tdRev.textContent = item.revisionDetails ? item.revisionDetails : "-";
+
           const tdTitle = document.createElement("td");
           tdTitle.textContent = item.meetingTitle || DEFAULT_META.title;
 
@@ -2828,6 +2981,8 @@
           tr.appendChild(tdTime);
           tr.appendChild(tdName);
           tr.appendChild(tdDept);
+          tr.appendChild(tdCert);
+          tr.appendChild(tdRev);
           tr.appendChild(tdTitle);
           tr.appendChild(tdAct);
           responsesTbody.appendChild(tr);
