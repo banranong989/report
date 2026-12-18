@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <style>
     :root {
       --bg: #a9d5cf;
@@ -579,6 +580,50 @@
       .pdf-frame {
         height: 580px;
       }
+    }
+
+    .pdf-pages-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin-top: var(--space-2);
+    }
+
+    .pdf-page-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .pdf-page-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .pdf-page-label {
+      padding: 6px 10px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .pdf-loading {
+      padding: var(--space-5) var(--space-4);
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+    }
+
+    .section-edit-wrap {
+      margin-bottom: var(--space-3);
     }
 
     .doc-error {
@@ -1231,9 +1276,13 @@
 
         <!-- Card 2: Full Name -->
         <div id="cardName" class="card">
-          <label for="inputFullName" class="field-label">
-            ชื่อ-นามสกุล <span class="req-star" aria-hidden="true">*</span>
+          <label for="inputFullName" id="displayNameLabelWrap" class="field-label">
+            <span id="displayNameLabel">ชื่อ-นามสกุล</span> <span class="req-star" aria-hidden="true">*</span>
           </label>
+          <div id="nameLabelEditWrap" class="section-edit-wrap hidden">
+            <label for="inputNameLabel" class="edit-label">แก้ไขหัวข้อช่องกรอกที่ 1</label>
+            <input type="text" id="inputNameLabel" class="edit-input" value="ชื่อ-นามสกุล">
+          </div>
           <input
             type="text"
             id="inputFullName"
@@ -1247,14 +1296,18 @@
           >
           <div id="errName" class="error-msg" role="alert">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            <span>กรุณากรอกชื่อ-นามสกุล</span>
+            <span id="errNameText">กรุณากรอกชื่อ-นามสกุล</span>
           </div>
         </div>
 
         <!-- Card 3: Department / Group -->
         <div id="cardDept" class="card" role="group" aria-labelledby="labelDept">
           <div id="labelDept" class="field-label">
-            กลุ่ม/ฝ่าย <span class="req-star" aria-hidden="true">*</span>
+            <span id="displayDeptLabel">กลุ่ม/ฝ่าย</span> <span class="req-star" aria-hidden="true">*</span>
+          </div>
+          <div id="deptLabelEditWrap" class="section-edit-wrap hidden">
+            <label for="inputDeptLabel" class="edit-label">แก้ไขหัวข้อช่องเลือกที่ 2</label>
+            <input type="text" id="inputDeptLabel" class="edit-input" value="กลุ่ม/ฝ่าย">
           </div>
           <div class="checkbox-group">
             <label class="checkbox-item">
@@ -1272,7 +1325,7 @@
           </div>
           <div id="errDept" class="error-msg" role="alert">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            <span>กรุณาเลือกกลุ่ม/ฝ่ายอย่างน้อย 1 รายการ</span>
+            <span id="errDeptText">กรุณาเลือกกลุ่ม/ฝ่ายอย่างน้อย 1 รายการ</span>
           </div>
         </div>
 
@@ -1406,7 +1459,7 @@
           <input type="password" id="inputAdminPass" class="edit-input" autocomplete="current-password" placeholder="กรอกรหัสผ่าน">
         </div>
         <p id="adminLoginError" class="modal-error hidden" role="alert"></p>
-        <p class="modal-note">รหัสผ่านเริ่มต้นสำหรับใช้งานฝั่งเบราว์เซอร์: <strong>admin1234</strong> (สามารถเปลี่ยนได้หลังเข้าสู่ระบบ)</p>
+        <p id="adminDefaultPassNote" class="modal-note">รหัสผ่านเริ่มต้นสำหรับใช้งานฝั่งเบราว์เซอร์: <strong>admin1234</strong> (สามารถเปลี่ยนได้หลังเข้าสู่ระบบ)</p>
         <div class="modal-actions">
           <button type="button" id="btnAdminLoginCancel" class="btn btn-secondary btn-sm">ยกเลิก</button>
           <button type="submit" class="btn btn-primary btn-sm">เข้าสู่ระบบ</button>
@@ -1450,12 +1503,15 @@
       const STORAGE_PUBLISHED_META_KEY = "ranong_meeting_published_meta_v1";
       const STORAGE_PUBLISH_KEY = "ranong_meeting_publish_v1";
       const STORAGE_ADMIN_PASS_KEY = "ranong_meeting_admin_pass_v1";
+      const STORAGE_ADMIN_PASS_CHANGED_KEY = "ranong_meeting_admin_pass_changed_v1";
       const STORAGE_RESP_KEY = "ranong_meeting_responses_v1";
       const STORAGE_HEADER_KEY = "ranong_meeting_header_v1";
 
       const DEFAULT_META = {
         title: "รายงานการประชุมข้าราชการและเจ้าหน้าที่ สคม.ระนอง ครั้งที่ 11/2569",
         description: "คำอธิบายแบบฟอร์ม",
+        nameLabel: "ชื่อ-นามสกุล",
+        deptLabel: "กลุ่ม/ฝ่าย",
         docCaption: "ชื่อภาพ / เอกสารรายงานการประชุม"
       };
 
@@ -1471,6 +1527,7 @@
       let publishState = loadStorage(STORAGE_PUBLISH_KEY, DEFAULT_PUBLISH);
       let adminPassword = loadStorage(STORAGE_ADMIN_PASS_KEY, "admin1234");
       if (typeof adminPassword !== "string" || adminPassword.length < 4) adminPassword = "admin1234";
+      let hasChangedAdminPass = Boolean(loadStorage(STORAGE_ADMIN_PASS_CHANGED_KEY, false)) || adminPassword !== "admin1234";
 
       let headerStore = loadStorage(STORAGE_HEADER_KEY, { draft: null, published: null });
       let draftHeaderImage = headerStore && typeof headerStore.draft === "string" ? headerStore.draft : null;
@@ -1537,8 +1594,18 @@
       const btnGoResponses = document.getElementById("btnGoResponses");
 
       const cardName = document.getElementById("cardName");
+      const displayNameLabelWrap = document.getElementById("displayNameLabelWrap");
+      const displayNameLabel = document.getElementById("displayNameLabel");
+      const nameLabelEditWrap = document.getElementById("nameLabelEditWrap");
+      const inputNameLabel = document.getElementById("inputNameLabel");
+      const errNameText = document.getElementById("errNameText");
       const inputFullName = document.getElementById("inputFullName");
       const cardDept = document.getElementById("cardDept");
+      const labelDept = document.getElementById("labelDept");
+      const displayDeptLabel = document.getElementById("displayDeptLabel");
+      const deptLabelEditWrap = document.getElementById("deptLabelEditWrap");
+      const inputDeptLabel = document.getElementById("inputDeptLabel");
+      const errDeptText = document.getElementById("errDeptText");
       const deptCheckboxes = Array.from(document.querySelectorAll('input[name="department"]'));
       const btnClearForm = document.getElementById("btnClearForm");
 
@@ -1572,6 +1639,7 @@
       const adminLoginForm = document.getElementById("adminLoginForm");
       const inputAdminPass = document.getElementById("inputAdminPass");
       const adminLoginError = document.getElementById("adminLoginError");
+      const adminDefaultPassNote = document.getElementById("adminDefaultPassNote");
       const btnAdminLoginCancel = document.getElementById("btnAdminLoginCancel");
 
       const adminPassModal = document.getElementById("adminPassModal");
@@ -1645,6 +1713,7 @@
             publishedMeta: publishedMeta,
             publishState: publishState,
             adminPassword: adminPassword,
+            hasChangedAdminPass: hasChangedAdminPass,
             updatedAt: new Date().toISOString()
           });
           setSyncStatus("ok", "เชื่อมต่อและซิงก์ Firebase แล้ว");
@@ -1717,6 +1786,10 @@
             if (typeof cfg.adminPassword === "string" && cfg.adminPassword.length >= 4) {
               adminPassword = cfg.adminPassword;
               saveStorage(STORAGE_ADMIN_PASS_KEY, adminPassword);
+            }
+            if (cfg.hasChangedAdminPass === true || adminPassword !== "admin1234") {
+              hasChangedAdminPass = true;
+              saveStorage(STORAGE_ADMIN_PASS_CHANGED_KEY, true);
             }
           }
 
@@ -1799,16 +1872,24 @@
         const active = getActiveMeta();
         const titleText = (active.title || "").trim() || DEFAULT_META.title;
         const descText = active.description != null ? active.description : "";
+        const nameLabelText = (active.nameLabel || "").trim() || DEFAULT_META.nameLabel;
+        const deptLabelText = (active.deptLabel || "").trim() || DEFAULT_META.deptLabel;
         const docCapText = (active.docCaption || "").trim() || DEFAULT_META.docCaption;
 
         displayFormTitle.textContent = titleText;
         displayFormDesc.textContent = descText;
         displayFormDesc.classList.toggle("hidden", descText.trim() === "");
+        displayNameLabel.textContent = nameLabelText;
+        errNameText.textContent = "กรุณากรอก" + nameLabelText;
+        displayDeptLabel.textContent = deptLabelText;
+        errDeptText.textContent = "กรุณาเลือก" + deptLabelText + "อย่างน้อย 1 รายการ";
         displayDocCaption.textContent = docCapText;
 
-        inputFormTitle.value = draftMeta.title || "";
-        inputFormDesc.value = draftMeta.description || "";
-        inputDocCaption.value = draftMeta.docCaption || "";
+        inputFormTitle.value = draftMeta.title != null ? draftMeta.title : DEFAULT_META.title;
+        inputFormDesc.value = draftMeta.description != null ? draftMeta.description : "";
+        inputNameLabel.value = draftMeta.nameLabel != null ? draftMeta.nameLabel : DEFAULT_META.nameLabel;
+        inputDeptLabel.value = draftMeta.deptLabel != null ? draftMeta.deptLabel : DEFAULT_META.deptLabel;
+        inputDocCaption.value = draftMeta.docCaption != null ? draftMeta.docCaption : DEFAULT_META.docCaption;
         document.title = titleText;
       }
 
@@ -1979,6 +2060,14 @@
         titleEditMode.classList.toggle("hidden", !enabled);
         cardTitle.classList.toggle("is-editing", enabled);
 
+        displayNameLabelWrap.classList.toggle("hidden", enabled);
+        nameLabelEditWrap.classList.toggle("hidden", !enabled);
+        cardName.classList.toggle("is-editing", enabled);
+
+        labelDept.classList.toggle("hidden", enabled);
+        deptLabelEditWrap.classList.toggle("hidden", !enabled);
+        cardDept.classList.toggle("is-editing", enabled);
+
         displayDocCaption.classList.toggle("hidden", enabled);
         docCaptionEditWrap.classList.toggle("hidden", !enabled);
         cardReport.classList.toggle("is-editing", enabled);
@@ -2000,14 +2089,21 @@
         if (!isAdmin) return;
         draftMeta.title = inputFormTitle.value;
         draftMeta.description = inputFormDesc.value;
+        draftMeta.nameLabel = inputNameLabel.value;
+        draftMeta.deptLabel = inputDeptLabel.value;
         draftMeta.docCaption = inputDocCaption.value;
         saveStorage(STORAGE_META_KEY, draftMeta);
 
-        if (publishState.isPublished) {
+        if (publishState.isPublished && !publishState.hasUnpublishedChanges) {
           publishState.hasUnpublishedChanges = true;
           saveStorage(STORAGE_PUBLISH_KEY, publishState);
+          publishStatusPill.className = "status-pill draft";
+          publishStatusText.textContent = "มีการแก้ไขที่ยังไม่เผยแพร่";
+          publishMetaText.textContent = "กดปุ่ม \"เผยแพร่การแก้ไข\" เพื่อให้ผู้ใช้ทั่วไปเห็นข้อมูลล่าสุด";
+          btnPublishForm.textContent = "เผยแพร่การแก้ไข";
+          btnPublishForm.classList.remove("hidden");
         }
-        renderRoleAndPublishUI();
+        renderMeta();
 
         clearTimeout(metaSyncTimer);
         metaSyncTimer = setTimeout(function () {
@@ -2017,6 +2113,8 @@
 
       inputFormTitle.addEventListener("input", onMetaInput);
       inputFormDesc.addEventListener("input", onMetaInput);
+      inputNameLabel.addEventListener("input", onMetaInput);
+      inputDeptLabel.addEventListener("input", onMetaInput);
       inputDocCaption.addEventListener("input", onMetaInput);
 
       // Publish / Unpublish (Admin Only)
@@ -2064,6 +2162,9 @@
         adminLoginError.classList.add("hidden");
         adminLoginError.textContent = "";
         inputAdminPass.value = "";
+        if (adminDefaultPassNote) {
+          adminDefaultPassNote.classList.toggle("hidden", hasChangedAdminPass || adminPassword !== "admin1234");
+        }
         adminLoginModal.classList.add("open");
         inputAdminPass.focus();
       }
@@ -2145,7 +2246,9 @@
           return;
         }
         adminPassword = inputNewPass.value;
+        hasChangedAdminPass = true;
         saveStorage(STORAGE_ADMIN_PASS_KEY, adminPassword);
+        saveStorage(STORAGE_ADMIN_PASS_CHANGED_KEY, true);
         closeAdminPassModal();
         pushConfigToFirebase();
       });
@@ -2264,6 +2367,105 @@
         }
       }
 
+      function waitForPdfJs(timeoutMs) {
+        return new Promise(function (resolve) {
+          if (window.pdfjsLib) { resolve(window.pdfjsLib); return; }
+          const start = Date.now();
+          const timer = setInterval(function () {
+            if (window.pdfjsLib) {
+              clearInterval(timer);
+              resolve(window.pdfjsLib);
+            } else if (Date.now() - start >= (timeoutMs || 3500)) {
+              clearInterval(timer);
+              resolve(null);
+            }
+          }, 100);
+        });
+      }
+
+      function dataUrlToUint8Array(dataUrl) {
+        const parts = String(dataUrl).split(",");
+        if (parts.length < 2) return null;
+        const binStr = atob(parts[1]);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      async function renderPdfAllPages(item, container) {
+        container.innerHTML = "";
+        const loadingEl = document.createElement("div");
+        loadingEl.className = "pdf-loading";
+        loadingEl.textContent = "กำลังโหลดหน้าเอกสาร PDF ทั้งหมด...";
+        container.appendChild(loadingEl);
+
+        try {
+          const pdfjsLib = await waitForPdfJs(3500);
+          if (!pdfjsLib) throw new Error("PDF.js unavailable");
+          if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          }
+
+          let source;
+          if (item.url && item.url.startsWith("data:")) {
+            const bytes = dataUrlToUint8Array(item.url);
+            source = bytes ? { data: bytes } : item.url;
+          } else {
+            source = { url: item.url };
+          }
+
+          const pdf = await pdfjsLib.getDocument(source).promise;
+          if (!container.isConnected) return;
+
+          container.innerHTML = "";
+          const totalPages = pdf.numPages;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const containerWidth = Math.max(container.clientWidth || 600, 320);
+
+          for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+            if (!container.isConnected) return;
+            const page = await pdf.getPage(pageNum);
+            const baseViewport = page.getViewport({ scale: 1 });
+            const renderScale = (containerWidth / baseViewport.width) * dpr;
+            const viewport = page.getViewport({ scale: renderScale });
+
+            const pageCard = document.createElement("div");
+            pageCard.className = "pdf-page-card";
+
+            const canvas = document.createElement("canvas");
+            canvas.className = "pdf-page-canvas";
+            canvas.width = Math.floor(viewport.width);
+            canvas.height = Math.floor(viewport.height);
+
+            const ctx = canvas.getContext("2d");
+            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+            pageCard.appendChild(canvas);
+
+            const label = document.createElement("div");
+            label.className = "pdf-page-label";
+            label.textContent = "หน้า " + pageNum + " / " + totalPages;
+            pageCard.appendChild(label);
+
+            container.appendChild(pageCard);
+          }
+        } catch (err) {
+          if (!container.isConnected) return;
+          container.innerHTML = "";
+          const pdfWrap = document.createElement("div");
+          pdfWrap.className = "pdf-frame-wrap";
+
+          const iframe = document.createElement("iframe");
+          iframe.className = "pdf-frame";
+          iframe.src = item.url;
+          iframe.title = "เอกสาร PDF: " + item.name;
+          pdfWrap.appendChild(iframe);
+          container.appendChild(pdfWrap);
+        }
+      }
+
       function renderAttachments() {
         const filesToShow = getActiveFiles();
         const hasFiles = filesToShow.length > 0;
@@ -2321,16 +2523,11 @@
           wrapper.appendChild(bar);
 
           if (item.isPdf) {
-            const pdfWrap = document.createElement("div");
-            pdfWrap.className = "pdf-frame-wrap";
-            pdfWrap.style.marginTop = "8px";
-
-            const iframe = document.createElement("iframe");
-            iframe.className = "pdf-frame";
-            iframe.src = item.url;
-            iframe.title = "เอกสาร PDF: " + item.name;
-            pdfWrap.appendChild(iframe);
-            wrapper.appendChild(pdfWrap);
+            const pagesStack = document.createElement("div");
+            pagesStack.className = "pdf-pages-stack";
+            wrapper.appendChild(pagesStack);
+            docPreviewList.appendChild(wrapper);
+            renderPdfAllPages(item, pagesStack);
           } else {
             const imgWrap = document.createElement("div");
             imgWrap.className = "doc-image-frame";
@@ -2342,9 +2539,8 @@
             imgWrap.addEventListener("click", function () { openLightbox(item.url, item.name); });
             imgWrap.appendChild(img);
             wrapper.appendChild(imgWrap);
+            docPreviewList.appendChild(wrapper);
           }
-
-          docPreviewList.appendChild(wrapper);
         });
       }
 
