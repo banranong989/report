@@ -875,6 +875,18 @@
       background: #f8fbfa;
     }
 
+    tbody tr.row-not-certified {
+      background: #fef2f2;
+    }
+
+    tbody tr.row-not-certified:hover {
+      background: #fee2e2;
+    }
+
+    tbody tr.row-not-certified td:first-child {
+      border-left: 4px solid var(--danger);
+    }
+
     .col-num {
       text-align: right;
       width: 48px;
@@ -899,6 +911,12 @@
       background: var(--brand-light);
       color: #065f52;
       border-radius: 999px;
+    }
+
+    .dept-tag.cert-tag-revision {
+      background: var(--danger-bg);
+      color: #b91c1c;
+      font-weight: 600;
     }
 
     .empty-state {
@@ -1363,9 +1381,10 @@
                 <input type="text" id="inputDocCaption" class="edit-input" value="ชื่อภาพ / เอกสารรายงานการประชุม">
               </div>
             </div>
-            <div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <input type="file" id="reportFileInput" class="file-input-hidden" accept="application/pdf,image/*" multiple>
-              <button type="button" id="btnPickFileTop" class="btn btn-secondary btn-sm hidden">เพิ่ม / เปลี่ยนไฟล์</button>
+              <button type="button" id="btnPickFileTop" class="btn btn-secondary btn-sm hidden">เพิ่มไฟล์</button>
+              <button type="button" id="btnReplaceFileTop" class="btn btn-primary btn-sm hidden">เปลี่ยนไฟล์ใหม่ (ลบของเดิม)</button>
             </div>
           </div>
 
@@ -1614,6 +1633,7 @@
       let currentTab = "form";
       let pendingConfirmAction = null;
       let metaSyncTimer = null;
+      let filePickMode = "add";
 
       // DOM refs
       const tabForm = document.getElementById("tabForm");
@@ -1698,6 +1718,7 @@
       const readonlyDocEmpty = document.getElementById("readonlyDocEmpty");
       const btnPickFileMain = document.getElementById("btnPickFileMain");
       const btnPickFileTop = document.getElementById("btnPickFileTop");
+      const btnReplaceFileTop = document.getElementById("btnReplaceFileTop");
       const docPreviewList = document.getElementById("docPreviewList");
       const docError = document.getElementById("docError");
 
@@ -1811,11 +1832,29 @@
       async function pushFilesToFirebase() {
         setSyncStatus("loading", "กำลังซิงก์ไฟล์เอกสารไปยัง Firebase...");
         try {
-          await fbRequest("/meetingForm/files", "PUT", {
-            draftFiles: serializeFilesForFirebase(draftFiles),
-            publishedFiles: serializeFilesForFirebase(publishedFiles),
-            updatedAt: new Date().toISOString()
+          const store = {};
+          const draftIds = [];
+          const publishedIds = [];
+
+          serializeFilesForFirebase(draftFiles).forEach(function (f) {
+            store[f.id] = f;
+            draftIds.push(f.id);
           });
+          serializeFilesForFirebase(publishedFiles).forEach(function (f) {
+            if (!store[f.id]) store[f.id] = f;
+            publishedIds.push(f.id);
+          });
+
+          if (Object.keys(store).length === 0) {
+            await fbRequest("/meetingForm/files", "DELETE");
+          } else {
+            await fbRequest("/meetingForm/files", "PUT", {
+              store: store,
+              draftIds: draftIds,
+              publishedIds: publishedIds,
+              updatedAt: new Date().toISOString()
+            });
+          }
           setSyncStatus("ok", "เชื่อมต่อและซิงก์ Firebase แล้ว");
         } catch (err) {
           setSyncStatus("err", err.status === 401 || err.status === 403
@@ -1827,11 +1866,22 @@
       async function pushHeaderToFirebase() {
         setSyncStatus("loading", "กำลังซิงก์ภาพ Header ไปยัง Firebase...");
         try {
-          await fbRequest("/meetingForm/header", "PUT", {
-            draft: draftHeaderImage,
-            published: publishedHeaderImage,
-            updatedAt: new Date().toISOString()
-          });
+          if (!draftHeaderImage && !publishedHeaderImage) {
+            await fbRequest("/meetingForm/header", "DELETE");
+          } else if (draftHeaderImage === publishedHeaderImage) {
+            await fbRequest("/meetingForm/header", "PUT", {
+              published: publishedHeaderImage,
+              sameAsPublished: true,
+              updatedAt: new Date().toISOString()
+            });
+          } else {
+            await fbRequest("/meetingForm/header", "PUT", {
+              draft: draftHeaderImage,
+              published: publishedHeaderImage,
+              sameAsPublished: false,
+              updatedAt: new Date().toISOString()
+            });
+          }
           setSyncStatus("ok", "เชื่อมต่อและซิงก์ Firebase แล้ว");
         } catch (err) {
           setSyncStatus("err", err.status === 401 || err.status === 403
@@ -1878,14 +1928,30 @@
           }
 
           if (filesData && typeof filesData === "object") {
-            draftFiles = hydrateFilesFromFirebase(filesData.draftFiles);
-            publishedFiles = hydrateFilesFromFirebase(filesData.publishedFiles);
+            if (filesData.store && typeof filesData.store === "object") {
+              const dIds = Array.isArray(filesData.draftIds) ? filesData.draftIds : [];
+              const pIds = Array.isArray(filesData.publishedIds) ? filesData.publishedIds : [];
+              draftFiles = hydrateFilesFromFirebase(dIds.map(function (id) { return filesData.store[id]; }));
+              publishedFiles = hydrateFilesFromFirebase(pIds.map(function (id) { return filesData.store[id]; }));
+            } else {
+              draftFiles = hydrateFilesFromFirebase(filesData.draftFiles);
+              publishedFiles = hydrateFilesFromFirebase(filesData.publishedFiles);
+            }
+          } else if (filesData === null) {
+            draftFiles = [];
+            publishedFiles = [];
           }
 
           if (headerData && typeof headerData === "object") {
-            draftHeaderImage = typeof headerData.draft === "string" ? headerData.draft : null;
             publishedHeaderImage = typeof headerData.published === "string" ? headerData.published : null;
+            draftHeaderImage = headerData.sameAsPublished
+              ? publishedHeaderImage
+              : (typeof headerData.draft === "string" ? headerData.draft : null);
             saveStorage(STORAGE_HEADER_KEY, { draft: draftHeaderImage, published: publishedHeaderImage });
+          } else if (headerData === null) {
+            draftHeaderImage = null;
+            publishedHeaderImage = null;
+            saveStorage(STORAGE_HEADER_KEY, { draft: null, published: null });
           }
 
           if (respData && typeof respData === "object") {
@@ -2438,7 +2504,17 @@
         }
 
         if (validFiles.length > 0) {
-          draftFiles = draftFiles.concat(validFiles);
+          if (filePickMode === "replace") {
+            draftFiles.forEach(function (oldFile) {
+              const stillInPublished = publishedFiles.some(function (f) { return f.id === oldFile.id; });
+              if (!stillInPublished && oldFile.url && oldFile.url.startsWith("blob:")) {
+                URL.revokeObjectURL(oldFile.url);
+              }
+            });
+            draftFiles = validFiles;
+          } else {
+            draftFiles = draftFiles.concat(validFiles);
+          }
           if (publishState.isPublished) {
             publishState.hasUnpublishedChanges = true;
             saveStorage(STORAGE_PUBLISH_KEY, publishState);
@@ -2447,6 +2523,7 @@
           pushConfigToFirebase();
           pushFilesToFirebase();
         }
+        filePickMode = "add";
         reportFileInput.value = "";
       }
 
@@ -2577,6 +2654,7 @@
         readonlyDocEmpty.classList.toggle("hidden", isAdmin || hasFiles);
         docPreviewList.classList.toggle("hidden", !hasFiles);
         btnPickFileTop.classList.toggle("hidden", !isAdmin || !hasFiles);
+        btnReplaceFileTop.classList.toggle("hidden", !isAdmin || !hasFiles);
 
         docPreviewList.innerHTML = "";
         filesToShow.forEach(function (item) {
@@ -2647,8 +2725,21 @@
         });
       }
 
-      btnPickFileMain.addEventListener("click", function () { if (isAdmin) reportFileInput.click(); });
-      btnPickFileTop.addEventListener("click", function () { if (isAdmin) reportFileInput.click(); });
+      btnPickFileMain.addEventListener("click", function () {
+        if (!isAdmin) return;
+        filePickMode = "add";
+        reportFileInput.click();
+      });
+      btnPickFileTop.addEventListener("click", function () {
+        if (!isAdmin) return;
+        filePickMode = "add";
+        reportFileInput.click();
+      });
+      btnReplaceFileTop.addEventListener("click", function () {
+        if (!isAdmin) return;
+        filePickMode = "replace";
+        reportFileInput.click();
+      });
       reportFileInput.addEventListener("change", function (e) { handleFiles(e.target.files); });
 
       uploadZone.addEventListener("dragover", function (e) {
@@ -2856,7 +2947,6 @@
             "<td>" + escapeHtml(depts) + "</td>" +
             "<td>" + escapeHtml(certs) + "</td>" +
             "<td>" + escapeHtml(revDetails) + "</td>" +
-            "<td>" + escapeHtml(item.meetingTitle || DEFAULT_META.title) + "</td>" +
             "</tr>";
         }).join("");
 
@@ -2869,7 +2959,7 @@
           "th{background-color:#e6f4f1;color:#065f52;font-weight:bold;}" +
           "</style></head><body>" +
           "<table><thead><tr>" +
-          "<th>ลำดับ</th><th>วัน-เวลาที่ตอบรับ</th><th>ชื่อ-นามสกุล</th><th>กลุ่ม/ฝ่าย</th><th>การรับรองรายงานประชุม</th><th>รายละเอียดการแก้ไข</th><th>หัวข้อรายงานการประชุม</th>" +
+          "<th>ลำดับ</th><th>วัน-เวลาที่ตอบรับ</th><th>ชื่อ-นามสกุล</th><th>กลุ่ม/ฝ่าย</th><th>การรับรองรายงานประชุม</th><th>รายละเอียดการแก้ไข</th>" +
           "</tr></thead><tbody>" + tableRowsHtml + "</tbody></table></body></html>";
 
         const blob = new Blob(["\uFEFF" + htmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
@@ -2909,6 +2999,12 @@
 
         filtered.forEach(function (item, idx) {
           const tr = document.createElement("tr");
+          const certs = Array.isArray(item.certifications) ? item.certifications : [];
+          const isNotCertified = certs.indexOf("แก้ไขรายงานการประชุม") !== -1 ||
+            (certs.length > 0 && certs.indexOf("รับรองรายงานการประชุม") === -1);
+          if (isNotCertified) {
+            tr.className = "row-not-certified";
+          }
 
           const tdNum = document.createElement("td");
           tdNum.className = "col-num";
@@ -2934,12 +3030,12 @@
           tdDept.appendChild(deptWrap);
 
           const tdCert = document.createElement("td");
-          if (Array.isArray(item.certifications) && item.certifications.length > 0) {
+          if (certs.length > 0) {
             const certWrap = document.createElement("div");
             certWrap.className = "dept-list";
-            item.certifications.forEach(function (c) {
+            certs.forEach(function (c) {
               const tag = document.createElement("span");
-              tag.className = "dept-tag";
+              tag.className = c === "แก้ไขรายงานการประชุม" ? "dept-tag cert-tag-revision" : "dept-tag";
               tag.textContent = c;
               certWrap.appendChild(tag);
             });
